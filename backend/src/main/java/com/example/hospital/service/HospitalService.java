@@ -19,9 +19,14 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Service;
 
-/** 演示版业务逻辑。同步保护分床与写入，避免并发占用同一病床。 */
+/**
+ * 住院管理的业务层：判断请求、校验身份与角色、处理业务并通知存储层保存。
+ * 一次请求的路径：ApiController -> handle -> 对应业务分支 -> StateMapper -> 响应。
+ * 这是本机演示实现，数据存在 JSON 文件中；不是完整的生产医疗系统。
+ */
 @Service
 public class HospitalService {
+  /** 预期内的业务错误：status 是 HTTP 状态码，message 是给调用方看的说明。 */
   public static class ApiException extends RuntimeException {
     public final int status;
 
@@ -31,10 +36,13 @@ public class HospitalService {
     }
   }
 
+  // Spring 通过构造方法提供存储对象和 JSON 工具；业务层不直接操作 JSON 文件。
   private final StateMapper mapper;
   private final ObjectMapper json;
+  // 每次启动生成新的签名密钥，因此服务重启后之前的登录令牌会失效。
   private final byte[] jwtKey = new byte[32];
   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+  // 固定账号仅用于演示，正式系统需要独立的用户管理与安全方案。
   private final List<User> users =
       List.of(
           new User(1, "doctor", "张三", "doctor", "主治医生"),
@@ -49,17 +57,23 @@ public class HospitalService {
     new SecureRandom().nextBytes(jwtKey);
   }
 
+  // Spring 完成对象初始化后启动后台检查；每次检查结束后等待 1 秒再检查。
   @PostConstruct
   public void startTimers() {
     scheduler.scheduleWithFixedDelay(this::completeDueTimers, 0, 1, TimeUnit.SECONDS);
   }
 
+  // 应用关闭时停止调度线程，避免线程继续运行。
   @PreDestroy
   public void stopTimers() {
     scheduler.shutdownNow();
   }
 
-  /** 到期任务与消息同时落盘；重启后可继续处理未完成任务。 */
+  /**
+   * 找出已到期且仍为 pending 的提醒，生成消息并标记 completed，再保存。
+   * synchronized 与 handle 共用同一个对象锁，避免定时线程与请求同时修改共享数据。
+   * 消息 ID 固定使用 timer ID，重复检查时可避免再次添加同一条提醒。
+   */
   private synchronized void completeDueTimers() {
     List<Object> timers = timers();
     boolean changed = false;
@@ -100,10 +114,12 @@ public class HospitalService {
       }
   }
 
+  // 若旧数据没有 timers 字段，首次访问时创建一个空列表。
   private List<Object> timers() {
     return arr(mapper.state().computeIfAbsent("timers", ignored -> new ArrayList<>()));
   }
 
+  // JSON 读取成 Map/List 后，以下转换方法集中处理泛型强制转换。
   @SuppressWarnings("unchecked")
   private Map<String, Object> obj(Object o) {
     return (Map<String, Object>) o;
@@ -114,6 +130,7 @@ public class HospitalService {
     return (List<Object>) o;
   }
 
+  // 从共享状态按名称取集合，例如 rows("patients") 取得病人列表。
   private List<Object> rows(String key) {
     return arr(mapper.state().get(key));
   }
@@ -126,12 +143,14 @@ public class HospitalService {
     return Objects.equals(str(a), str(b));
   }
 
+  // 把交替传入的键和值组装成 Map，例如 map("id", 1, "name", "示例")。
   private Map<String, Object> map(Object... v) {
     Map<String, Object> m = new LinkedHashMap<>();
     for (int i = 0; i < v.length; i += 2) m.put((String) v[i], v[i + 1]);
     return m;
   }
 
+  // 在指定集合中按 id 查找；找不到返回 null。require 则把找不到转成 404。
   private Map<String, Object> find(String collection, Object id) {
     return rows(collection).stream()
         .map(this::obj)
@@ -146,10 +165,12 @@ public class HospitalService {
     return item;
   }
 
+  // HTTP 查询参数可能有多个值；这里取第一个，没有则返回空字符串。
   private String q(Map<String, String[]> params, String key) {
     return params.containsKey(key) && params.get(key).length > 0 ? params.get(key)[0] : "";
   }
 
+  // UUID 用于生成演示记录 ID；前缀帮助区分申请、病人和消息等记录。
   private String id(String prefix) {
     return prefix + "-" + UUID.randomUUID();
   }
@@ -162,12 +183,14 @@ public class HospitalService {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 
+  // 使用 HMAC-SHA256 对令牌内容签名；服务端随后可用同一密钥检查内容是否被篡改。
   private byte[] sign(String text) throws Exception {
     Mac mac = Mac.getInstance("HmacSHA256");
     mac.init(new SecretKeySpec(jwtKey, "HmacSHA256"));
     return mac.doFinal(text.getBytes(StandardCharsets.UTF_8));
   }
 
+  /** 生成 header.payload.signature 格式的 JWT；载荷记录用户名和 8 小时后的过期时间。 */
   private String token(User u) throws Exception {
     String h = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
     String p =
@@ -178,6 +201,10 @@ public class HospitalService {
     return v + "." + b64(sign(v));
   }
 
+  /**
+   * 从 Authorization: Bearer ... 中取令牌，依次验证格式、签名、过期时间和用户名。
+   * 验证成功返回用户；失败统一返回 401。JWT 载荷是编码而非加密，不应放敏感信息。
+   */
   private User authenticate(String header) throws Exception {
     if (header == null || !header.startsWith("Bearer ")) throw new ApiException(401, "请先登录");
     try {
@@ -197,10 +224,13 @@ public class HospitalService {
     }
   }
 
+  // 登录只说明用户身份；执行具体操作前，还要检查该用户角色是否被允许。
   private void role(User user, String... allowed) {
     if (!Arrays.asList(allowed).contains(user.role())) throw new ApiException(403, "当前角色无权执行此操作");
   }
 
+  // 对输入密码运行 PBKDF2，再与演示用的固定摘要比较；finally 中清除字符副本。
+  // 固定盐和统一演示密码只适合此示例，不应照搬到正式用户系统。
   private boolean password(String text) throws Exception {
     PBEKeySpec p =
         new PBEKeySpec(
@@ -214,6 +244,7 @@ public class HospitalService {
     }
   }
 
+  // 复制病人信息并补充病房名称、楼栋，避免为展示字段直接修改原始记录。
   private Map<String, Object> enriched(Map<String, Object> p) {
     Map<String, Object> copy = new LinkedHashMap<>(p);
     Map<String, Object> ward = find("wards", p.get("wardId"));
@@ -222,12 +253,14 @@ public class HospitalService {
     return copy;
   }
 
+  // 遍历当前在院病人，判断某个病房和床号的组合是否已被占用。
   private boolean occupied(Object ward, Object bed) {
     return rows("patients").stream()
         .map(this::obj)
         .anyMatch(p -> eq(p.get("wardId"), ward) && eq(p.get("bed"), bed));
   }
 
+  // 按科室枚举床位；busy 为 true 取已占用床位，为 false 取空床位。
   private List<Object> beds(boolean busy, String department) {
     List<Object> result = new ArrayList<>();
     for (Object w : rows("wards")) {
@@ -253,6 +286,11 @@ public class HospitalService {
     return result;
   }
 
+  /**
+   * 业务分发入口：method 是请求方法，path 是去除 /api 的路径，params 是查询参数，
+   * header 是登录令牌，body 是 JSON 请求体；返回值交给控制器包装成响应。
+   * synchronized 使同一个服务实例一次只处理一个请求，并与定时任务互斥；它不保护多进程。
+   */
   public synchronized Object handle(
       String method,
       String path,
@@ -260,6 +298,7 @@ public class HospitalService {
       String header,
       Map<String, Object> body)
       throws Exception {
+    // 以下公开接口在身份验证之前处理：登录、床位查询、住院/出院申请和床旁呼叫。
     if (method.equals("POST") && path.equals("/auth/login")) {
       User u =
           users.stream()
@@ -285,6 +324,7 @@ public class HospitalService {
                       "bed",
                       b.get("bed")))
           .toList();
+    // 提交住院申请：检查必要信息和重复的待审核申请，再保存为 pending。
     if (method.equals("POST") && path.equals("/admissions")) {
       if (str(body.get("name")).isBlank() || str(body.get("phone")).isBlank())
         throw new ApiException(400, "姓名与联系方式为必填项");
@@ -309,6 +349,7 @@ public class HospitalService {
       mapper.save();
       return record;
     }
+    // 根据床位找到在院病人，创建待医生审核的申请；费用字段仅为待核实的演示数据。
     if (method.equals("POST") && path.equals("/discharges")) {
       String ward = str(body.get("wardId")), bed = str(body.get("bed"));
       if (ward.isBlank() || bed.isBlank()) throw new ApiException(400, "请选择病房和病床");
@@ -380,6 +421,7 @@ public class HospitalService {
       mapper.save();
       return n;
     }
+    // 从这里往后的接口必须先通过令牌验证；部分敏感操作还会调用 role 检查角色。
     User user = authenticate(header);
     if (method.equals("GET") && path.equals("/patients")) {
       return rows("patients").stream()
@@ -400,6 +442,7 @@ public class HospitalService {
           .map(this::enriched)
           .toList();
     }
+    // 例如 /patients/P-123 按 / 拆分后，p[1] 是 patients，p[2] 是病人 ID。
     String[] p = path.split("/");
     if (method.equals("GET") && p.length == 3 && p[1].equals("patients"))
       return enriched(require("patients", p[2], "未找到病人"));
@@ -449,6 +492,8 @@ public class HospitalService {
           .filter(a -> q(params, "status").isEmpty() || eq(a.get("status"), q(params, "status")))
           .toList();
     }
+    // 管理员审核住院申请：批准时先校验病床范围、科室和占用情况，再创建病人记录。
+    // 处理过程处于 handle 的同步锁内，同一实例中不会同时把同一床位分配两次。
     if (method.equals("POST")
         && p.length == 4
         && p[1].equals("admissions")
@@ -535,6 +580,7 @@ public class HospitalService {
       role(user, "doctor", "nurse");
       return timers().stream().map(this::obj).filter(t -> eq(t.get("status"), "pending")).toList();
     }
+    // 新建提醒时将分钟转换成到期时间戳；相同病房、床位和项目的待处理提醒直接复用。
     if (method.equals("POST") && path.equals("/messages/timers")) {
       role(user, "doctor", "nurse");
       String room = str(body.get("room")).trim(),
@@ -641,6 +687,7 @@ public class HospitalService {
       Collections.reverse(result);
       return result;
     }
+    // 只有医生能新增检查记录；先确认病人存在、内容非空，然后写入并保存。
     if (method.equals("POST") && path.equals("/checks")) {
       role(user, "doctor");
       var patient = require("patients", body.get("patientId"), "请选择病人");
@@ -667,6 +714,7 @@ public class HospitalService {
     throw new ApiException(404, "接口不存在");
   }
 
+  // 没有单独保存治疗计划时，返回用于页面展示的示例计划，不代表真实医嘱。
   private Map<String, Object> defaultPlan(Map<String, Object> patient) {
     return map(
         "startDate",
@@ -712,6 +760,11 @@ public class HospitalService {
                     map("day", 3, "content", "评估病情", "status", "pending")))));
   }
 
+  /**
+   * 出院审核流程：医生审核 -> 管理员确认费用 -> 管理员终审。
+   * 各步骤检查角色和当前状态；终审通过时移除在院病人记录，床位随之变为空闲。
+   * pay-fee 在这里仅修改演示费用标记，不连接真实支付系统。
+   */
   private Object discharge(User user, String id, String action, Map<String, Object> body)
       throws Exception {
     var d = require("discharges", id, "出院申请不存在");

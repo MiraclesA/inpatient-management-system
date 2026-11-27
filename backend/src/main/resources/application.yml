@@ -1,6 +1,8 @@
+# 仅监听本机；HOSPITAL_API_PORT 环境变量未设置时使用 8080。
 server:
   address: 127.0.0.1
   port: ${HOSPITAL_API_PORT:8080}
+# 应用名称用于标识此 Spring Boot 服务。
 spring:
   application:
     name: inpatient-management
