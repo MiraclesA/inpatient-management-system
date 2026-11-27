@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "住院管理系统：前后端架构",
+    "locale": "zh-CN",
+    "output": "public/architecture-source.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/MiraclesA/inpatient-management-system.git",
+      "revision": "90b50eeb54cf4982574b45e24901d21c8284181c"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "医护与病人",
+      "sublabel": "通过浏览器操作",
+      "explanation": "医护登录后查看业务；病人入口用于提交申请和呼叫。"
+    },
+    {
+      "id": "vue",
+      "type": "frontend",
+      "label": "Vue 前端",
+      "sublabel": "页面、路由、请求封装",
+      "explanation": "src/views 显示页面，src/api 封装接口请求，登录令牌保存在浏览器。",
+      "sources": [
+        {
+          "path": "src/api/request.js",
+          "line": 16,
+          "end_line": 20
+        },
+        {
+          "path": "src/api/request.js",
+          "line": 33,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "vite",
+      "type": "backend",
+      "label": "Vite 开发服务",
+      "sublabel": "页面与 /api 代理",
+      "explanation": "开发时提供 Vue 页面，并将 /api 转发到本机 Spring Boot。",
+      "sources": [
+        {
+          "path": "vite.config.js",
+          "line": 12,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "Spring Controller",
+      "sublabel": "接收 HTTP 请求",
+      "explanation": "ApiController 接收 /api 请求，统一返回 code、message 和 data。",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/example/hospital/controller/ApiController.java",
+          "line": 19,
+          "end_line": 32
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "业务服务",
+      "sublabel": "登录、权限与业务",
+      "explanation": "HospitalService 处理病人、分床、出院审核、消息和治疗提醒，并检查角色权限。",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/example/hospital/service/HospitalService.java",
+          "line": 34,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "mapper",
+      "type": "backend",
+      "label": "状态存储层",
+      "sublabel": "StateMapper",
+      "explanation": "读取初始数据和已有状态，写入临时文件后替换状态文件。",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/example/hospital/mapper/StateMapper.java",
+          "line": 17,
+          "end_line": 30
+        },
+        {
+          "path": "backend/src/main/java/com/example/hospital/mapper/StateMapper.java",
+          "line": 50,
+          "end_line": 57
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "本地 JSON",
+      "sublabel": "演示业务数据",
+      "explanation": "保存业务记录和定时任务；不是 MySQL 或其他独立数据库。",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/example/hospital/mapper/StateMapper.java",
+          "line": 17,
+          "end_line": 30
+        }
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "提醒调度",
+      "sublabel": "服务端检查到期任务",
+      "explanation": "定时检查持久化任务，到期后生成消息；服务停止期间到期的任务在重启后继续处理。",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/example/hospital/service/HospitalService.java",
+          "line": 52,
+          "end_line": 69
+        }
+      ]
+    },
+    {
+      "id": "mock",
+      "type": "frontend",
+      "label": "前端模拟数据",
+      "sublabel": "可选的离线演示",
+      "explanation": "设置 VITE_USE_MOCK=true 时，请求走浏览器中的模拟处理，不访问 Spring Boot。",
+      "sources": [
+        {
+          "path": "src/api/request.js",
+          "line": 16,
+          "end_line": 20
+        },
+        {
+          "path": "src/api/config.js",
+          "line": 11,
+          "end_line": 15
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-ui",
+      "from": "users",
+      "to": "vue",
+      "label": "使用"
+    },
+    {
+      "id": "vite-ui",
+      "from": "vite",
+      "to": "vue",
+      "label": "提供页面"
+    },
+    {
+      "id": "ui-vite",
+      "from": "vue",
+      "to": "vite",
+      "label": "开发时 /api"
+    },
+    {
+      "id": "proxy-api",
+      "from": "vite",
+      "to": "controller",
+      "label": "代理请求"
+    },
+    {
+      "id": "api-service",
+      "from": "controller",
+      "to": "service",
+      "label": "调用"
+    },
+    {
+      "id": "service-store",
+      "from": "service",
+      "to": "mapper",
+      "label": "读写状态"
+    },
+    {
+      "id": "mapper-file",
+      "from": "mapper",
+      "to": "data",
+      "label": "保存文件"
+    },
+    {
+      "id": "timer-service",
+      "from": "scheduler",
+      "to": "service",
+      "label": "到期处理"
+    },
+    {
+      "id": "vue-mock",
+      "from": "vue",
+      "to": "mock",
+      "label": "启用 Mock 时"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "前端",
+      "items": [
+        "Vue 页面保留现有界面；默认请求真实后端。",
+        "公开床位接口只提供必要床位信息。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "业务与数据",
+      "items": [
+        "按角色检查审核、检查记录和消息操作。",
+        "病床分配和数据写入由服务端处理；数据保存在本地文件。"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "阅读范围",
+      "items": [
+        "源码链接指向本次上传的初始代码版本。",
+        "开发模式下 Vite 转发接口；生产部署方式未在本图指定。"
+      ]
+    }
+  ]
+}
