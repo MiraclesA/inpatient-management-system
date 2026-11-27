@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env.local
+.DS_Store
+backend/target/
+backend/data/
+.codex-temp/
+.archify/
+public/*.finalize.json
+public/*.finalize-summary.json
+public/*.delivery.json
+public/*.browser-check.json

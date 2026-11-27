@@ -1,0 +1,128 @@
+/* ===== 住院病人管理系统 - 全局基础样式（简洁风格） ===== */
+:root {
+  /* 主色：医疗蓝 */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #eff6ff;
+  /* 语义色 */
+  --success: #16a34a;
+  --success-light: #f0fdf4;
+  --warning: #d97706;
+  --warning-light: #fffbeb;
+  --danger: #dc2626;
+  --danger-light: #fef2f2;
+  --info: #0ea5e9;
+  --info-light: #f0f9ff;
+  /* 中性色 */
+  --text-1: #1f2937;
+  --text-2: #4b5563;
+  --text-3: #9ca3af;
+  --border: #e5e7eb;
+  --border-light: #f3f4f6;
+  --bg-page: #f5f7fb;
+  --bg-card: #ffffff;
+  /* 尺寸 */
+  --sidebar-w: 220px;
+  --radius: 8px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--text-1);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { height: 100%; }
+
+a { color: var(--primary); text-decoration: none; }
+ul, ol { list-style: none; }
+
+/* ===== 通用布局工具类（仅保留实际使用的） ===== */
+.page {
+  padding: 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.page-desc {
+  color: var(--text-2);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+}
+.flex { display: flex; align-items: center; }
+.flex-1 { flex: 1; }
+.gap-8 { gap: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.text-muted { color: var(--text-2); }
+.text-weak { color: var(--text-3); }
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* ===== 表格通用 ===== */
+.table-wrap { overflow-x: auto; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.data-table th, .data-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.data-table th {
+  background: #f9fafb;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.data-table tbody tr:hover { background: #f8faff; }
+.data-table tbody tr.clickable { cursor: pointer; }
+
+/* ===== 页签切换（AdmissionReview / Discharge 等列表页共用） ===== */
+.tabs { display: flex; gap: 6px; padding: 6px; }
+.tabs__item {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  transition: all 0.15s;
+}
+.tabs__item:hover { color: var(--primary); }
+.tabs__item.active { background: var(--primary); color: #fff; font-weight: 500; }
+
+/* ===== 移动端适配 ===== */
+@media (max-width: 768px) {
+  .page { padding: 12px; }
+  .page-title { font-size: 18px; }
+  .hide-mobile { display: none !important; }
+}
+@media (min-width: 769px) {
+  .only-mobile { display: none !important; }
+}
