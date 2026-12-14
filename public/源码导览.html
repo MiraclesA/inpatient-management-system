@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>住院病人管理系统 · 源码导览（点哪里看哪里的代码）</title>
+<style>
+  :root {
+    --blue: #2563eb; --blue-d: #1d4ed8; --ink: #1f2937; --muted: #6b7280;
+    --line: #e5e7eb; --bg: #f5f7fb; --card: #ffffff; --hot: #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: var(--bg); color: var(--ink); }
+  header.top { padding: 18px 28px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; background: var(--card); border-bottom: 1px solid var(--line); }
+  header.top h1 { font-size: 20px; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .links { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  header.top a { color: var(--blue); text-decoration: none; font-size: 13px; }
+  header.top a:hover { text-decoration: underline; }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 8px; cursor: pointer; font-size: 12px; padding: 5px 12px; }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  nav.tabs { display: flex; gap: 8px; padding: 12px 28px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  nav.tabs button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 16px; font-size: 13px; cursor: pointer; }
+  nav.tabs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  main { display: grid; grid-template-columns: 1fr 460px; gap: 18px; padding: 18px 28px; align-items: start; }
+  #screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .screen h3 { font-size: 14px; margin-bottom: 4px; }
+  .screen .tag { font-size: 11px; color: var(--muted); margin-bottom: 10px; display: block; }
+  .mock { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: #fafbfd; display: flex; flex-direction: column; gap: 8px; }
+  .mock .row { height: 26px; border-radius: 6px; background: #eef1f7; display: flex; align-items: center; padding: 0 10px; font-size: 12px; color: var(--muted); }
+  .hot { border: 2px dashed var(--hot); background: #fff; color: var(--blue-d); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; text-align: center; }
+  .hot:hover { background: #eff4ff; }
+  .hot.on { background: var(--blue); color: #fff; border-style: solid; }
+  body.nohot .hot { border-color: transparent; border-style: solid; }
+  aside.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; position: sticky; top: 64px; max-height: calc(100vh - 84px); overflow: auto; }
+  aside.panel h2 { font-size: 16px; margin-bottom: 6px; }
+  aside.panel .say { font-size: 13px; color: var(--ink); background: #eff4ff; border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; padding: 10px 12px; margin: 10px 0 14px; line-height: 1.7; }
+  .step { display: flex; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); }
+  .step .no { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .step .who { font-size: 13px; font-weight: 600; }
+  .step .what { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.6; }
+  .step a { font-size: 12px; color: var(--blue); text-decoration: none; }
+  .step a:hover { text-decoration: underline; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 40px 0; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } aside.panel { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>住院病人管理系统 · 源码导览</h1>
+  <span class="sub">点击页面上带蓝色虚线框的地方，就能看到它背后的整条代码链路（前端 → 接口 → 控制层 → 服务层 → 存储）</span>
+  <span class="links">
+    <button class="btn" id="toggleHot">隐藏热点边框</button>
+    <a href="./后端架构-控制器到服务.html" target="_blank">后端架构图</a>
+    <a href="https://github.com/MiraclesA/inpatient-management-system" target="_blank">GitHub 仓库</a>
+  </span>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main>
+  <div id="screens"></div>
+  <aside class="panel" id="panel"><div class="empty">点击左侧蓝色虚线框，这里会显示对应的代码链路</div></aside>
+</main>
+<script>
+const GH = "https://github.com/MiraclesA/inpatient-management-system/blob/3d343659293b3a83583aeba44779f8c77d053a16/";
+const L = (path, range) => GH + path + "#" + range;
+const TABS = ["入门", "病人端", "医护端", "后台机制"];
+const MAP = {
+  login: { tab: "入门", title: "登录（医生 / 护士 / 管理员）",
+    mock: [["row", "用户名 张三"], ["row", "密码 ******"], ["hot", "登 录 按 钮"]],
+    say: "登录不查表比对明文密码：对输入的密码跑 PBKDF2 哈希（12 万次迭代），再和数据库里存的摘要比对。成功后签发令牌，之后的请求都靠它认身份。",
+    steps: [
+      ["前端 LoginView.vue", "登录按钮 → onSubmit() → login()", L("src/views/LoginView.vue","L36-L44")],
+      ["前端 api/modules/auth.js", "login() 就是一行 post('/auth/login')", L("src/api/modules/auth.js","L1-L6")],
+      ["接口", "POST /api/auth/login", null],
+      ["控制层 AuthController", "只接收 /api/auth 下的请求，交给分发器", L("backend/src/main/java/com/example/hospital/controller/AuthController.java","L14-L30")],
+      ["服务层 AuthService.login", "校验用户名 + PBKDF2 比对密码摘要", L("backend/src/main/java/com/example/hospital/service/AuthService.java","L36-L43")],
+      ["服务层 AuthService.password", "PBKDF2-HmacSHA256，120000 次迭代", L("backend/src/main/java/com/example/hospital/service/AuthService.java","L97-L106")],
+      ["存储 StateMapper", "用户和令牌都在 data/state.json", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
+    ]},
+  apply: { tab: "病人端", title: "申请住院（公开接口）【核心】",
+    mock: [["row", "姓名 / 年龄 / 性别"], ["row", "病名 · 住院科 · 过敏史"], ["hot", "提交住院申请 按钮"]],
+    say: "前端先用 validateForm 做一遍校验（姓名、年龄、手机号格式），通过后 POST 到后端；后端会再校验一次并写入申请单，状态为待审核。前端校验是体验，后端校验是底线。",
+    steps: [
+      ["前端 ApplyView.vue", "提交按钮 → onSubmit() → 先校验再提交", L("src/views/patient/ApplyView.vue","L41-L55")],
+      ["前端 api/modules/admission.js", "submitAdmission() = post('/admissions')", L("src/api/modules/admission.js","L1-L8")],
+      ["接口", "POST /api/admissions（公开，不需要令牌）", null],
+      ["控制层 AdmissionController", "只接收 /api/admissions 下的请求", L("backend/src/main/java/com/example/hospital/controller/AdmissionController.java","L14-L29")],
+      ["服务层 AdmissionService.handlePublic", "校验表单、生成申请单号、状态置为待审核", L("backend/src/main/java/com/example/hospital/service/AdmissionService.java","L13-L42")],
+      ["存储 StateMapper.save", "整张状态表写回 data/state.json（先写临时文件再原子替换）", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
+    ]},
+  discharge: { tab: "病人端", title: "出院申请（公开接口）",
+    mock: [["row", "我的床位：内科楼301 / 1床"], ["hot", "申请出院 按钮"]],
+    say: "病人按床位提交出院申请；同一病人已有待审核申请时返回 409，空床提交返回 404——这两个分支都有自动化测试覆盖。",
+    steps: [
+      ["前端 DischargeApplyView.vue", "submit() → 按当前床位提交", L("src/views/patient/DischargeApplyView.vue","L34-L46")],
+      ["前端 api/modules/discharge.js", "submitDischarge() = post('/discharges')", L("src/api/modules/discharge.js","L1-L8")],
+      ["接口", "POST /api/discharges（公开）", null],
+      ["控制层 DischargeController", "只接收 /api/discharges 下的请求", L("backend/src/main/java/com/example/hospital/controller/DischargeController.java","L14-L29")],
+      ["服务层 DischargeService.handlePublic", "校验床位占用、防重复申请", L("backend/src/main/java/com/example/hospital/service/DischargeService.java","L13-L66")]
+    ]},
+  call: { tab: "病人端", title: "呼叫医护 + 定时提醒",
+    mock: [["row", "选择床位：301房 1床"], ["row", "呼叫对象：护士"], ["hot", "呼叫 按钮"]],
+    say: "呼叫立即生成一条消息给目标角色；护士站还可以挂定时提醒（如“30 分钟后排痰”），由后端每秒一次的定时器到点触发。",
+    steps: [
+      ["前端 CallView.vue", "呼叫按钮 → onCall() → sendCall()", L("src/views/patient/CallView.vue","L55-L63")],
+      ["前端 api/modules/message.js", "sendCall = post('/messages/call')；createTimer = post('/messages/timers')", L("src/api/modules/message.js","L1-L21")],
+      ["接口", "POST /api/messages/call（公开）；/messages/timers（需登录）", null],
+      ["控制层 MessageController", "只接收 /api/messages 下的请求", L("backend/src/main/java/com/example/hospital/controller/MessageController.java","L14-L29")],
+      ["服务层 MessageService", "呼叫、消息、定时提醒的创建与触发", L("backend/src/main/java/com/example/hospital/service/MessageService.java","L13-L191")],
+      ["定时器 HospitalService", "每秒 completeDueTimers()，与请求共用同一把锁", L("backend/src/main/java/com/example/hospital/service/HospitalService.java","L45-L52")]
+    ]},
+  patients: { tab: "医护端", title: "病人总览 + 条件筛选",
+    mock: [["row", "搜索姓名 / 手机号"], ["row", "按病名 · 过敏 · 住院科筛选"], ["hot", "查询 按钮"]],
+    say: "医生登录后看到全部在院病人；查询条件（病名、药物过敏、住院科、关键字）作为 URL 参数传给后端，由服务层过滤后返回。",
+    steps: [
+      ["前端 PatientsView.vue", "查询按钮 → fetchList() 带筛选参数", L("src/views/PatientsView.vue","L33-L66")],
+      ["前端 api/modules/patient.js", "get('/patients', params)", L("src/api/modules/patient.js","L1-L10")],
+      ["接口", "GET /api/patients?department=呼吸内科（需登录）", null],
+      ["控制层 PatientController", "接收 /api/patients、/api/wards、/api/beds、/api/public、/api/treatment", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
+      ["服务层 PatientService", "按条件过滤病人列表；也管病房、床位、治疗单", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L12-L144")]
+    ]},
+  review: { tab: "医护端", title: "审批住院申请 + 分配病床【核心】",
+    mock: [["row", "待审核申请：王五 · 肺炎"], ["row", "选择空床：内科楼301-4床"], ["hot", "通过并分床 按钮"]],
+    say: "管理员选一张空床再点通过：服务层会检查病床存在且空闲，然后把申请单状态改为已通过、床位标记为占用、病人出现在病房视图——三件事一次完成。",
+    steps: [
+      ["前端 AdmissionReviewView.vue", "通过 → reviewAdmission(id, {approve:true, assigned})；驳回 → approve:false", L("src/views/AdmissionReviewView.vue","L78-L111")],
+      ["前端 api/modules/admission.js", "reviewAdmission() = post(`/admissions/${id}/review`)", L("src/api/modules/admission.js","L10-L12")],
+      ["接口", "POST /api/admissions/{id}/review（需管理员令牌）", null],
+      ["控制层 AdmissionController", "同一个控制器，按路径交给服务层审核分支", L("backend/src/main/java/com/example/hospital/controller/AdmissionController.java","L14-L29")],
+      ["服务层 AdmissionService.handleAuthenticated", "验角色 → 验床位 → 改状态 → 占床 → 收病人", L("backend/src/main/java/com/example/hospital/service/AdmissionService.java","L43-L123")],
+      ["存储 StateMapper.save", "床位占用和申请状态一起落盘", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
+    ]},
+  wards: { tab: "医护端", title: "病房视图（平面图点床看病人）",
+    mock: [["row", "内科楼301 · 呼吸内科"], ["hot", "1床 陈建国（点床位）"], ["row", "4床 空床"]],
+    say: "病房平面图的数据来自 wards/beds 接口；点床位弹出治疗情况单，治疗单走 /treatment/{病人号} 接口，同样由 PatientService 提供。",
+    steps: [
+      ["前端 WardView.vue", "进入页面 → fetchWards()；点床位 → getTreatmentPlan()", L("src/views/WardView.vue","L25-L57")],
+      ["前端 api/modules/ward.js + treatment.js", "get('/wards')、get(`/wards/${id}/beds`)、get(`/treatment/${id}`)", L("src/api/modules/ward.js","L1-L14")],
+      ["接口", "GET /api/wards/{id}/beds；GET /api/treatment/{病人号}（需登录）", null],
+      ["控制层 PatientController", "病房和治疗单也归它管", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
+      ["服务层 PatientService", "治疗单分支：p[1].equals(\"treatment\")", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L89-L91")]
+    ]},
+  dischargeReview: { tab: "医护端", title: "出院审核（医生 + 管理员两步）",
+    mock: [["row", "出院申请：D-001 待医生审核"], ["hot", "医生同意 →"], ["hot", "管理员确认出院"]],
+    say: "出院是两步状态机：医生先审（doctor-review），管理员确认费用结清后再终审（admin-review），终审通过才释放床位。费用项用 pay-fee 逐项结清。",
+    steps: [
+      ["前端 DischargeView.vue", "医生审核 L71 · 结清费用 L109 · 管理员终审 L127", L("src/views/DischargeView.vue","L71-L141")],
+      ["前端 api/modules/discharge.js", "doctorReview / adminReview / payFee", L("src/api/modules/discharge.js","L10-L17")],
+      ["接口", "POST /api/discharges/{id}/doctor-review → admin-review（需对应角色）", null],
+      ["控制层 DischargeController", "同一路径前缀，按动作分支", L("backend/src/main/java/com/example/hospital/controller/DischargeController.java","L14-L29")],
+      ["服务层 DischargeService.handleAuthenticated", "两步审核状态机 + 释放床位", L("backend/src/main/java/com/example/hospital/service/DischargeService.java","L67-L135")]
+    ]},
+  checks: { tab: "医护端", title: "检查记录（开单 + 查看）",
+    mock: [["row", "选择病人：陈建国"], ["row", "检查项目：胸部 CT"], ["hot", "开检查单 按钮"]],
+    say: "医生给在院病人开检查单；检查记录按病人归档，医生和护士都能查看。",
+    steps: [
+      ["前端 CheckRecordsView.vue", "开单按钮 → onSubmit()", L("src/views/CheckRecordsView.vue","L61-L80")],
+      ["前端 api/modules/check.js", "get('/checks') 查看 / post('/checks') 开单", L("src/api/modules/check.js","L1-L9")],
+      ["接口", "GET / POST /api/checks（需登录）", null],
+      ["控制层 CheckController", "只接收 /api/checks 下的请求", L("backend/src/main/java/com/example/hospital/controller/CheckController.java","L14-L29")],
+      ["服务层 CheckService", "开单校验 + 按病人归档查询", L("backend/src/main/java/com/example/hospital/service/CheckService.java","L14-L57")]
+    ]},
+  messages: { tab: "医护端", title: "消息中心（铃铛）",
+    mock: [["row", "未读：301房1床 呼叫护士"], ["hot", "全部已读 按钮"]],
+    say: "审批结果、呼叫、定时提醒都会写成站内消息；按角色过滤——护士只看给护士的，医生只看给医生的。",
+    steps: [
+      ["前端 MessagesView.vue", "进入页面 → fetchList()；按钮 → markAllRead()", L("src/views/MessagesView.vue","L30-L56")],
+      ["前端 api/modules/message.js", "getMessages() = get('/messages')", L("src/api/modules/message.js","L1-L21")],
+      ["接口", "GET /api/messages；POST /api/messages/read-all（需登录）", null],
+      ["控制层 MessageController", "消息相关请求都归它", L("backend/src/main/java/com/example/hospital/controller/MessageController.java","L14-L29")],
+      ["服务层 MessageService", "按角色过滤消息、已读标记", L("backend/src/main/java/com/example/hospital/service/MessageService.java","L41-L191")]
+    ]},
+  mechanism: { tab: "后台机制", title: "后台机制：分发器 + 串行锁 + JSON 落库",
+    mock: [["hot", "分发器 HospitalService.handle"], ["hot", "存储 StateMapper.save"]],
+    say: "所有请求从功能控制器进来后，都交给 HospitalService.handle 统一分发：按顺序问每个服务“这归你管吗”，返回 UNHANDLED 就继续问下一个。handle() 加了 synchronized，所有请求排队处理，定时器也用同一把锁，共享数据不会写乱。",
+    steps: [
+      ["控制层基类 ApiSupport.handle", "剥掉 /api 前缀、统一包装响应和异常", L("backend/src/main/java/com/example/hospital/controller/ApiSupport.java","L28-L49")],
+      ["分发器 HospitalService.handle", "UNHANDLED 接力链 + synchronized 串行", L("backend/src/main/java/com/example/hospital/service/HospitalService.java","L55-L81")],
+      ["工具基类 HospitalSupport", "require/str/obj/now 等共用方法，6 个服务都继承它", L("backend/src/main/java/com/example/hospital/service/HospitalSupport.java","L12-L129")],
+      ["存储 StateMapper（启动加载）", "启动时把 data/state.json 读进内存；没有就用种子数据", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L20-L36")],
+      ["存储 StateMapper.save（落盘）", "先写临时文件再原子替换，断电不会写坏一半", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
+    ]}
+};
+
+const tabsEl = document.getElementById('tabs');
+const screensEl = document.getElementById('screens');
+const panelEl = document.getElementById('panel');
+let curTab = TABS[0], curHot = null;
+
+function renderTabs() {
+  tabsEl.innerHTML = '';
+  TABS.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.className = t === curTab ? 'on' : '';
+    b.onclick = () => { curTab = t; curHot = null; renderTabs(); renderScreens(); renderPanel(); };
+    tabsEl.appendChild(b);
+  });
+}
+
+function renderScreens() {
+  screensEl.innerHTML = '';
+  Object.entries(MAP).filter(([, v]) => v.tab === curTab).forEach(([id, v]) => {
+    const card = document.createElement('div');
+    card.className = 'screen';
+    card.innerHTML = `<h3>${v.title}</h3><span class="tag">${v.tab}</span>`;
+    const mock = document.createElement('div');
+    mock.className = 'mock';
+    v.mock.forEach(([kind, text], idx) => {
+      const d = document.createElement('div');
+      d.className = kind === 'hot' ? 'hot' : 'row';
+      d.textContent = text;
+      if (kind === 'hot') {
+        if (curHot === id) d.classList.add('on');
+        d.onclick = () => { curHot = id; renderScreens(); renderPanel(); };
+      }
+      mock.appendChild(d);
+    });
+    card.appendChild(mock);
+    screensEl.appendChild(card);
+  });
+}
+
+function renderPanel() {
+  if (!curHot || MAP[curHot].tab !== curTab) {
+    panelEl.innerHTML = '<div class="empty">点击左侧蓝色虚线框，这里会显示对应的代码链路</div>';
+    return;
+  }
+  const v = MAP[curHot];
+  let html = `<h2>${v.title}</h2><div class="say">${v.say}</div>`;
+  v.steps.forEach(([who, what, link], i) => {
+    html += `<div class="step"><div class="no">${i + 1}</div><div><div class="who">${who}</div><div class="what">${what}</div>` +
+      (link ? `<a href="${link}" target="_blank">打开源码 ↗</a>` : '') + `</div></div>`;
+  });
+  panelEl.innerHTML = html;
+}
+
+document.getElementById('toggleHot').onclick = function () {
+  document.body.classList.toggle('nohot');
+  this.textContent = document.body.classList.contains('nohot') ? '显示热点边框' : '隐藏热点边框';
+};
+renderTabs(); renderScreens(); renderPanel();
+</script>
+</body>
+</html>
