@@ -4,30 +4,30 @@ import com.example.hospital.service.HospitalService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 /**
- * 控制器是 HTTP 请求的入口，相当于接待窗口：收集请求，交给业务层，再包装响应。
- * @RestController 表示方法返回值会由 Spring 转成 JSON；类上的 /api 是统一路径前缀。
+ * 各功能控制器共用的基类。
+ *
+ * <p>只做一件事：把 HTTP 请求原样交给 HospitalService.handle 分发，再把返回值或异常包装成统一格式的
+ * JSON 响应。这样每个功能控制器只需要声明自己管哪一段路径（如 /api/admissions），不用重复写包装逻辑。
  */
-@RestController
-@RequestMapping("/api")
-public class ApiController {
+public abstract class ApiSupport {
+
   private final HospitalService service;
 
   // 构造方法注入：Spring 创建控制器时，会把管理好的业务服务传进来。
-  public ApiController(HospitalService service) {
+  protected ApiSupport(HospitalService service) {
     this.service = service;
   }
 
-  // 接收 /api 下的请求。具体的 HTTP 方法和路径由 service.handle 再进行区分。
-  @RequestMapping("/**")
-  public ResponseEntity<?> dispatch(
-      HttpServletRequest request,
-      @RequestHeader(value = "Authorization", required = false) String token,
-      @RequestBody(required = false) Map<String, Object> body) {
+  /**
+   * 子类（各功能控制器）的统一入口。
+   *
+   * <p>例如 /api/patients 去掉前 4 个字符后变成 /patients；HTTP 方法、查询参数和请求体一并交给服务层。
+   */
+  protected ResponseEntity<?> handle(
+      HttpServletRequest request, String token, Map<String, Object> body) {
     try {
-      // 例如 /api/patients 去掉前 4 个字符后变成 /patients；查询参数和请求体一并交给服务层。
       Object result =
           service.handle(
               request.getMethod(),
