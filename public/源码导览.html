@@ -62,7 +62,7 @@
   <aside class="panel" id="panel"><div class="empty">点击左侧蓝色虚线框，这里会显示对应的代码链路</div></aside>
 </main>
 <script>
-const GH = "https://github.com/MiraclesA/inpatient-management-system/blob/3d343659293b3a83583aeba44779f8c77d053a16/";
+const GH = "https://github.com/MiraclesA/inpatient-management-system/blob/6c6a8cbb25179caa491537e22a2a6994d8a1719c/";
 const L = (path, range) => GH + path + "#" + range;
 const TABS = ["入门", "病人端", "医护端", "后台机制"];
 const MAP = {
@@ -118,7 +118,18 @@ const MAP = {
       ["前端 api/modules/patient.js", "get('/patients', params)", L("src/api/modules/patient.js","L1-L10")],
       ["接口", "GET /api/patients?department=呼吸内科（需登录）", null],
       ["控制层 PatientController", "接收 /api/patients、/api/wards、/api/beds、/api/public、/api/treatment", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
-      ["服务层 PatientService", "按条件过滤病人列表；也管病房、床位、治疗单", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L12-L144")]
+      ["服务层 PatientService", "按条件过滤病人列表；也管病房、床位、治疗单、过敏史", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L12-L262")]
+    ]},
+  allergy: { tab: "医护端", title: "修改药物过敏史【12-17 新增】",
+    mock: [["row", "病人详情 · 药物过敏史：青霉素过敏"], ["hot", "修改 → 保存 按钮"]],
+    say: "在病人详情弹窗里直接改过敏史：后端校验非空和 50 字上限，保存成功后前端立刻更新详情、列表和筛选下拉，不用整页刷新。",
+    steps: [
+      ["前端 PatientsView.vue", "详情弹窗点「修改」→ saveAllergy()，成功后同步本地列表", L("src/views/PatientsView.vue","L124-L150")],
+      ["前端 api/modules/patient.js", "updateAllergy() = post(`/patients/${id}/allergy`)", L("src/api/modules/patient.js","L37-L37")],
+      ["接口", "POST /api/patients/{id}/allergy（医生 / 护士 / 管理员）", null],
+      ["控制层 PatientController", "/api/patients 前缀，照旧交给分发器", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
+      ["服务层 PatientService", "校验非空与 50 字上限，写回 allergy 字段", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L97-L108")],
+      ["存储 StateMapper.save", "写回 data/state.json（原子替换）", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
     ]},
   review: { tab: "医护端", title: "审批住院申请 + 分配病床【核心】",
     mock: [["row", "待审核申请：王五 · 肺炎"], ["row", "选择空床：内科楼301-4床"], ["hot", "通过并分床 按钮"]],
@@ -139,7 +150,19 @@ const MAP = {
       ["前端 api/modules/ward.js + treatment.js", "get('/wards')、get(`/wards/${id}/beds`)、get(`/treatment/${id}`)", L("src/api/modules/ward.js","L1-L14")],
       ["接口", "GET /api/wards/{id}/beds；GET /api/treatment/{病人号}（需登录）", null],
       ["控制层 PatientController", "病房和治疗单也归它管", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
-      ["服务层 PatientService", "治疗单分支：p[1].equals(\"treatment\")", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L89-L91")]
+      ["服务层 PatientService", "治疗单分支：p[1].equals(\"treatment\")", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L89-L95")]
+    ]},
+  treatmentEdit: { tab: "医护端", title: "编辑治疗项目（增 / 改 / 删）【12-17 新增】",
+    mock: [["row", "治疗疗程计划表"], ["hot", "+ 添加治疗项目"], ["hot", "✎ 编辑  ✕ 删除"]],
+    say: "疗程弹窗不只是查看：可以新增项目（自动生成 1-N 天的空排期）、改名、勾选「可设置定时器」（勾上后项目旁出现 ⏱ 定时按钮）、删除。后端先把示例计划落成正式计划再改，所以改动能持久保存。",
+    steps: [
+      ["前端 TreatmentPlanModal.vue", "openEditor 打开表单 → saveItem 保存；removeItem 删除前弹确认", L("src/components/common/TreatmentPlanModal.vue","L69-L113")],
+      ["前端 api/modules/treatment.js", "addTreatmentItem / updateTreatmentItem / deleteTreatmentItem", L("src/api/modules/treatment.js","L27-L47")],
+      ["接口", "POST /api/treatment/{id}/items；…/{itemId}/update；…/{itemId}/delete（需登录）", null],
+      ["控制层 PatientController", "治疗单也走它（/api/treatment 前缀）", L("backend/src/main/java/com/example/hospital/controller/PatientController.java","L14-L29")],
+      ["服务层 PatientService · 增改删", "重名返回 409、名称非空 ≤40 字；排期天数限制 1-30 天", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L112-L169")],
+      ["服务层 PatientService.editablePlan", "没有正式计划时，先把示例计划落成正式计划再动手改", L("backend/src/main/java/com/example/hospital/service/PatientService.java","L174-L214")],
+      ["存储 StateMapper.save", "写回 data/state.json", L("backend/src/main/java/com/example/hospital/mapper/StateMapper.java","L59-L63")]
     ]},
   dischargeReview: { tab: "医护端", title: "出院审核（医生 + 管理员两步）",
     mock: [["row", "出院申请：D-001 待医生审核"], ["hot", "医生同意 →"], ["hot", "管理员确认出院"]],
