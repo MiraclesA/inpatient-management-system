@@ -1,0 +1,56 @@
+<view class="page">
+  <view class="header">
+    <view class="header__logo">🔔</view>
+    <view class="header__title">呼叫医护</view>
+    <view class="header__sub">在床病人可呼叫医生或护士到病床进行检查</view>
+  </view>
+
+  <view class="card">
+    <!-- 加载中 / 加载失败 -->
+    <view class="state" wx:if="{{loading}}">正在加载在院床位…</view>
+    <view class="state" wx:elif="{{loadError}}">
+      <view class="text-danger">{{loadError}}</view>
+      <button class="btn-ghost state__btn" bindtap="fetchBeds">重新加载</button>
+    </view>
+
+    <block wx:else>
+      <view class="state" wx:if="{{!beds.length}}">暂无在院病人床位</view>
+
+      <block wx:else>
+        <view class="field">
+          <view class="field__label"><text class="field__required">*</text>我的床位</view>
+          <picker range="{{bedLabels}}" value="{{bedIndex}}" bindchange="onBedChange">
+            <view class="picker {{errors.bed ? 'picker--error' : ''}} {{bedIndex < 0 ? 'picker--placeholder' : ''}}">
+              {{bedIndex >= 0 ? bedLabels[bedIndex] : '请选择您所在的病房与病床'}}
+            </view>
+          </picker>
+          <view class="field__error" wx:if="{{errors.bed}}">{{errors.bed}}</view>
+        </view>
+
+        <view class="field">
+          <view class="field__label"><text class="field__required">*</text>呼叫对象</view>
+          <view class="target-group">
+            <view class="target {{target === 'nurse' ? 'target--active' : ''}}"
+                  data-value="nurse" bindtap="pickTarget">
+              <view class="target__icon">💉</view>
+              <view>呼叫护士</view>
+            </view>
+            <view class="target {{target === 'doctor' ? 'target--active' : ''}}"
+                  data-value="doctor" bindtap="pickTarget">
+              <view class="target__icon">🩺</view>
+              <view>呼叫医生</view>
+            </view>
+          </view>
+          <view class="field__error" wx:if="{{errors.target}}">{{errors.target}}</view>
+        </view>
+
+        <button class="btn-primary" loading="{{sending}}" disabled="{{sending}}" bindtap="onCall">
+          {{sending ? '呼叫中…' : '发 起 呼 叫'}}
+        </button>
+
+        <view class="success" wx:if="{{sentText}}">✅ {{sentText}}</view>
+        <view class="tip">呼叫消息会实时出现在护士 / 医生的消息中心</view>
+      </block>
+    </block>
+  </view>
+</view>

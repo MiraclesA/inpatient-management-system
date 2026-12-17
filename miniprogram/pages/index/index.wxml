@@ -1,0 +1,48 @@
+<view class="page">
+  <!-- 顶部标题 -->
+  <view class="hero">
+    <view class="hero__logo">🏥</view>
+    <view class="hero__title">住院病人管理系统</view>
+    <view class="hero__sub">微信小程序端 · 与网页端共用同一套后端数据</view>
+  </view>
+
+  <!-- 病人服务：公开功能，不需要登录 -->
+  <view class="section-title">病人服务</view>
+  <view class="grid">
+    <view class="grid__item" hover-class="grid__item--hover" bindtap="go" data-url="/pages/apply/apply">
+      <view class="grid__icon">📝</view>
+      <view class="grid__label">申请住院</view>
+      <view class="grid__desc">提交个人信息</view>
+    </view>
+    <view class="grid__item" hover-class="grid__item--hover" bindtap="go" data-url="/pages/call/call">
+      <view class="grid__icon">🔔</view>
+      <view class="grid__label">呼叫医护</view>
+      <view class="grid__desc">床旁呼叫检查</view>
+    </view>
+    <view class="grid__item" hover-class="grid__item--hover" bindtap="go" data-url="/pages/discharge/discharge">
+      <view class="grid__icon">📋</view>
+      <view class="grid__label">申请出院</view>
+      <view class="grid__desc">提交出院申请</view>
+    </view>
+  </view>
+
+  <!-- 医护人员：需要登录 -->
+  <view class="section-title">医护人员</view>
+
+  <view class="card staff" wx:if="{{!user}}">
+    <view class="staff__tip">医生、护士登录后可接收病人呼叫和定时提醒；医生还可以填写病人的检查结果。</view>
+    <button class="btn-primary" bindtap="go" data-url="/pages/login/login">医护登录</button>
+  </view>
+
+  <view class="card staff" wx:else>
+    <view class="staff__hello">
+      <view class="staff__name">{{user.title}} · {{user.name}}</view>
+      <view class="staff__role">{{user.role === 'doctor' ? '可以填写检查结果、接收呼叫' : '可以接收呼叫和定时提醒'}}</view>
+    </view>
+    <view class="staff__actions">
+      <button class="btn-primary staff__btn" bindtap="goStaff" data-url="/pages/messages/messages">消息中心</button>
+      <button class="btn-primary staff__btn" wx:if="{{user.role === 'doctor'}}" bindtap="goStaff" data-url="/pages/check/check">写检查结果</button>
+      <button class="btn-ghost staff__btn" bindtap="logout">退出登录</button>
+    </view>
+  </view>
+</view>

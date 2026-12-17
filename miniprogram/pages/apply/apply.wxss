@@ -1,0 +1,47 @@
+/* 两列并排的小字段（年龄 / 性别） */
+.field-row {
+  display: flex;
+  gap: 20rpx;
+}
+.field--half {
+  flex: 1;
+}
+
+/* 成功弹层 */
+.mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99;
+}
+.dialog {
+  width: 600rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 48rpx 40rpx 40rpx;
+  text-align: center;
+}
+.dialog__icon {
+  font-size: 80rpx;
+}
+.dialog__title {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin: 16rpx 0 12rpx;
+}
+.dialog__text {
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.7;
+  margin-bottom: 32rpx;
+}
+.dialog__actions {
+  display: flex;
+  gap: 20rpx;
+}
+.dialog__btn {
+  flex: 1;
+}

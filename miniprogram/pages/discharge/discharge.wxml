@@ -1,0 +1,45 @@
+<view class="page">
+  <view class="header">
+    <view class="header__logo">📋</view>
+    <view class="header__title">出院申请</view>
+    <view class="header__sub">提交后由主治医生和住院管理人员依次审核</view>
+  </view>
+
+  <view class="card">
+    <view class="state" wx:if="{{loading}}">正在加载床位…</view>
+    <view class="state" wx:elif="{{loadError}}">
+      <view class="text-danger">{{loadError}}</view>
+      <button class="btn-ghost state__btn" bindtap="fetchBeds">重新加载</button>
+    </view>
+
+    <!-- 提交成功 -->
+    <view class="done" wx:elif="{{success}}">
+      <view class="done__icon">✅</view>
+      <view class="done__title">申请已提交</view>
+      <view class="done__text">请等待主治医生和住院管理人员审核。费用需由住院管理人员核实，提交申请不代表已办理出院。</view>
+      <button class="btn-primary" bindtap="backHome">返回首页</button>
+    </view>
+
+    <!-- 填写表单 -->
+    <block wx:else>
+      <view class="state" wx:if="{{!beds.length}}">暂无在院病人床位</view>
+      <block wx:else>
+        <view class="field">
+          <view class="field__label"><text class="field__required">*</text>我的床位</view>
+          <picker range="{{bedLabels}}" value="{{bedIndex}}" bindchange="onBedChange">
+            <view class="picker {{error ? 'picker--error' : ''}} {{bedIndex < 0 ? 'picker--placeholder' : ''}}">
+              {{bedIndex >= 0 ? bedLabels[bedIndex] : '请选择您所在的病房与病床'}}
+            </view>
+          </picker>
+          <view class="field__error" wx:if="{{error}}">{{error}}</view>
+        </view>
+        <view class="tip" style="text-align:left;margin:0 0 24rpx;">
+          出院前提：住院费已缴清、主治医生同意出院；未治愈但协商一致的，医生也可以同意。
+        </view>
+        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">
+          {{submitting ? '提交中…' : '提交出院申请'}}
+        </button>
+      </block>
+    </block>
+  </view>
+</view>

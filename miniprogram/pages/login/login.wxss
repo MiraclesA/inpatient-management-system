@@ -1,0 +1,30 @@
+.login-error {
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 24rpx;
+  border-radius: 10rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.quick {
+  margin-top: 32rpx;
+  border-top: 2rpx solid #f3f4f6;
+  padding-top: 24rpx;
+}
+.quick__label {
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+.quick__btns {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+.quick__btn {
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 24rpx;
+  border-radius: 999rpx;
+  padding: 10rpx 28rpx;
+}

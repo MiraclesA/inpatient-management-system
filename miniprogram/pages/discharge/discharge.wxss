@@ -1,0 +1,29 @@
+.state {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+  padding: 40rpx 0;
+}
+.state__btn {
+  margin-top: 24rpx;
+}
+
+/* 提交成功视图 */
+.done {
+  text-align: center;
+  padding: 24rpx 0;
+}
+.done__icon {
+  font-size: 80rpx;
+}
+.done__title {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin: 16rpx 0 12rpx;
+}
+.done__text {
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.7;
+  margin-bottom: 32rpx;
+}

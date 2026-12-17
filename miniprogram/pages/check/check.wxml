@@ -1,0 +1,65 @@
+<view class="page">
+  <view class="header">
+    <view class="header__logo">🩺</view>
+    <view class="header__title">写检查结果</view>
+    <view class="header__sub">医生为在院病人填写检查结果，保存后全科室可见</view>
+  </view>
+
+  <!-- 非医生账号提示（护士没有填写权限，与后端权限一致） -->
+  <view class="card state" wx:if="{{!isDoctor && !loading}}">
+    <view class="state__icon">🔒</view>
+    <view>只有医生账号可以填写检查结果</view>
+    <view class="state__sub">请回到首页退出登录，换医生账号（doctor / 123456）重新登录</view>
+  </view>
+
+  <block wx:elif="{{isDoctor}}">
+    <view class="state" wx:if="{{loading}}">正在加载在院病人…</view>
+    <view class="card state" wx:elif="{{error && !patients.length}}">
+      <view class="text-danger">{{error}}</view>
+      <button class="btn-ghost state__btn" bindtap="fetchPatients">重新加载</button>
+    </view>
+    <view class="card state" wx:elif="{{!patients.length}}">暂无在院病人</view>
+
+    <block wx:else>
+      <view class="card">
+        <view class="field">
+          <view class="field__label"><text class="field__required">*</text>选择病人</view>
+          <picker range="{{patientLabels}}" value="{{patientIndex}}" bindchange="onPatientChange">
+            <view class="picker {{patientIndex < 0 ? 'picker--placeholder' : ''}}">
+              {{patientIndex >= 0 ? patientLabels[patientIndex] : '请选择在院病人'}}
+            </view>
+          </picker>
+        </view>
+
+        <view class="field">
+          <view class="field__label"><text class="field__required">*</text>检查结果</view>
+          <textarea class="textarea" value="{{content}}" bindinput="onInput"
+                    placeholder="如：体温正常，肺部啰音消失，恢复情况良好" />
+        </view>
+
+        <view class="field__error" wx:if="{{error}}" style="margin-bottom:20rpx;">{{error}}</view>
+
+        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+          {{submitting ? '保存中…' : '保存检查结果'}}
+        </button>
+      </view>
+
+      <!-- 选中病人的历史检查记录 -->
+      <block wx:if="{{patientIndex >= 0}}">
+        <view class="section-title">历史检查记录（{{records.length}}）</view>
+        <view class="state" wx:if="{{recordsLoading}}">正在加载…</view>
+        <view class="card empty" wx:elif="{{!records.length}}">该病人暂无检查记录</view>
+        <!-- wx:else 不能和 wx:for 写在同一个标签上，要用 block 包一层 -->
+        <block wx:else>
+          <view class="card record" wx:for="{{records}}" wx:key="id">
+            <view class="record__head">
+              <text class="record__doctor">{{item.doctor}}</text>
+              <text class="record__time">{{item.time}}</text>
+            </view>
+            <view class="record__content">{{item.content}}</view>
+          </view>
+        </block>
+      </block>
+    </block>
+  </block>
+</view>

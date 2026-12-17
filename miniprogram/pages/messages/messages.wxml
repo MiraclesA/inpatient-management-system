@@ -1,0 +1,35 @@
+<view class="page">
+  <!-- 待处理提醒：治疗定时任务（如排痰 5 分钟），到期后自动生成消息 -->
+  <view class="section-title">待处理提醒（{{timers.length}}）</view>
+  <view class="card empty" wx:if="{{!timers.length}}">暂无进行中的提醒任务</view>
+  <view class="card timer" wx:for="{{timers}}" wx:key="id">
+    <view class="timer__icon">⏰</view>
+    <view class="timer__body">
+      <view class="timer__title">{{item.room}}房{{item.bed}}床 · {{item.itemName}}</view>
+      <view class="timer__time">{{item.remainText}}</view>
+    </view>
+  </view>
+
+  <!-- 消息列表：病人呼叫 + 定时器到期提醒 -->
+  <view class="section-head">
+    <view class="section-title" style="margin:0;">消息列表（{{messages.length}}）</view>
+    <view class="section-head__action" bindtap="markAll" wx:if="{{messages.length}}">全部已读</view>
+  </view>
+
+  <view class="state" wx:if="{{loading}}">正在加载消息…</view>
+  <view class="state text-danger" wx:elif="{{error}}">{{error}}，请下拉刷新重试</view>
+  <view class="card empty" wx:elif="{{!messages.length}}">暂无消息</view>
+
+  <block wx:else>
+    <view class="card msg {{item.read ? '' : 'msg--unread'}}" wx:for="{{messages}}" wx:key="id"
+          data-id="{{item.id}}" data-read="{{item.read}}" bindtap="markRead">
+      <view class="msg__icon">{{item.type === 'call' ? '🔔' : '⏰'}}</view>
+      <view class="msg__body">
+        <view class="msg__content">{{item.content}}</view>
+        <view class="msg__time">{{item.time}}</view>
+      </view>
+      <view class="msg__dot" wx:if="{{!item.read}}"></view>
+    </view>
+    <view class="tip">点任意一条消息可标记为已读</view>
+  </block>
+</view>

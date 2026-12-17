@@ -1,0 +1,90 @@
+.section-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4b5563;
+  margin: 28rpx 0 16rpx 8rpx;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28rpx 0 16rpx;
+  padding: 0 8rpx;
+}
+.section-head__action {
+  font-size: 24rpx;
+  color: #2563eb;
+}
+
+.state {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+  padding: 40rpx 0;
+}
+
+.empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+/* 提醒任务卡片 */
+.timer {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+  padding: 24rpx 28rpx;
+}
+.timer__icon {
+  font-size: 44rpx;
+  margin-right: 20rpx;
+}
+.timer__title {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.timer__time {
+  font-size: 24rpx;
+  color: #d97706;
+  margin-top: 6rpx;
+}
+
+/* 消息卡片：未读时左侧蓝条 + 小红点 */
+.msg {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+  padding: 24rpx 28rpx;
+  position: relative;
+}
+.msg--unread {
+  border-left: 8rpx solid #2563eb;
+}
+.msg__icon {
+  font-size: 44rpx;
+  margin-right: 20rpx;
+}
+.msg__body {
+  flex: 1;
+}
+.msg__content {
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+.msg--unread .msg__content {
+  font-weight: 600;
+}
+.msg__time {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 8rpx;
+}
+.msg__dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #dc2626;
+  margin-left: 16rpx;
+}

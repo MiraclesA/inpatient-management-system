@@ -1,0 +1,55 @@
+.state {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+  padding: 40rpx 0;
+}
+.state__icon {
+  font-size: 64rpx;
+  margin-bottom: 16rpx;
+}
+.state__sub {
+  font-size: 24rpx;
+  margin-top: 12rpx;
+  line-height: 1.6;
+}
+.state__btn {
+  margin-top: 24rpx;
+}
+
+.section-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4b5563;
+  margin: 28rpx 0 16rpx 8rpx;
+}
+.empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+}
+
+/* 历史检查记录卡片 */
+.record {
+  margin-bottom: 16rpx;
+  padding: 24rpx 28rpx;
+}
+.record__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.record__doctor {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2563eb;
+}
+.record__time {
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+.record__content {
+  font-size: 28rpx;
+  line-height: 1.6;
+}

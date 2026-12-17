@@ -1,0 +1,83 @@
+<view class="page">
+  <view class="header">
+    <view class="header__logo">📝</view>
+    <view class="header__title">住院申请</view>
+    <view class="header__sub">提交个人信息后由住院管理人员审核，病床充足时为您安排病房</view>
+  </view>
+
+  <view class="card">
+    <view class="field">
+      <view class="field__label"><text class="field__required">*</text>姓名</view>
+      <input class="input {{errors.name ? 'input--error' : ''}}" value="{{form.name}}"
+             data-field="name" bindinput="onInput" placeholder="请输入真实姓名" />
+      <view class="field__error" wx:if="{{errors.name}}">{{errors.name}}</view>
+    </view>
+
+    <view class="field-row">
+      <view class="field field--half">
+        <view class="field__label"><text class="field__required">*</text>年龄</view>
+        <input class="input {{errors.age ? 'input--error' : ''}}" type="number" value="{{form.age}}"
+               data-field="age" bindinput="onInput" placeholder="如 35" />
+        <view class="field__error" wx:if="{{errors.age}}">{{errors.age}}</view>
+      </view>
+      <view class="field field--half">
+        <view class="field__label"><text class="field__required">*</text>性别</view>
+        <picker range="{{genderOptions}}" bindchange="onGenderChange">
+          <view class="picker {{errors.gender ? 'picker--error' : ''}} {{form.gender ? '' : 'picker--placeholder'}}">
+            {{form.gender || '请选择'}}
+          </view>
+        </picker>
+        <view class="field__error" wx:if="{{errors.gender}}">{{errors.gender}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field__label"><text class="field__required">*</text>联系方式</view>
+      <input class="input {{errors.phone ? 'input--error' : ''}}" type="number" maxlength="11"
+             value="{{form.phone}}" data-field="phone" bindinput="onInput" placeholder="请输入手机号" />
+      <view class="field__error" wx:if="{{errors.phone}}">{{errors.phone}}</view>
+    </view>
+
+    <view class="field">
+      <view class="field__label"><text class="field__required">*</text>拟入住科室</view>
+      <picker range="{{departments}}" value="{{deptIndex}}" bindchange="onDeptChange">
+        <view class="picker {{errors.department ? 'picker--error' : ''}} {{form.department ? '' : 'picker--placeholder'}}">
+          {{form.department || '请选择科室'}}
+        </view>
+      </picker>
+      <view class="field__error" wx:if="{{errors.department}}">{{errors.department}}</view>
+    </view>
+
+    <view class="field">
+      <view class="field__label"><text class="field__required">*</text>家庭住址</view>
+      <input class="input {{errors.address ? 'input--error' : ''}}" value="{{form.address}}"
+             data-field="address" bindinput="onInput" placeholder="如 幸福市平安区幸福路12号" />
+      <view class="field__error" wx:if="{{errors.address}}">{{errors.address}}</view>
+    </view>
+
+    <view class="field">
+      <view class="field__label"><text class="field__required">*</text>病情说明</view>
+      <textarea class="textarea {{errors.symptom ? 'textarea--error' : ''}}" value="{{form.symptom}}"
+                data-field="symptom" bindinput="onInput" placeholder="请简述症状、患病时长等，便于医生评估" />
+      <view class="field__error" wx:if="{{errors.symptom}}">{{errors.symptom}}</view>
+    </view>
+
+    <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+      {{submitting ? '提交中…' : '提交住院申请'}}
+    </button>
+    <view class="tip">提交后可在医院前台查询审核结果；审核通过后病床将显示您的姓名</view>
+  </view>
+
+  <!-- 提交成功弹层 -->
+  <view class="mask" wx:if="{{successVisible}}">
+    <view class="dialog">
+      <view class="dialog__icon">✅</view>
+      <view class="dialog__title">申请提交成功</view>
+      <view class="dialog__text">{{successName}}，您的住院申请已提交成功！住院管理人员审核后为您安排病床，请保持手机畅通。</view>
+      <view class="dialog__actions">
+        <button class="btn-ghost dialog__btn" bindtap="resetAll">再申请一份</button>
+        <button class="btn-primary dialog__btn" bindtap="finish">完成</button>
+      </view>
+    </view>
+  </view>
+</view>

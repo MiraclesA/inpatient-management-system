@@ -1,0 +1,34 @@
+<view class="page">
+  <view class="header">
+    <view class="header__logo">🩺</view>
+    <view class="header__title">医护登录</view>
+    <view class="header__sub">医生、护士登录后使用消息中心和检查结果功能</view>
+  </view>
+
+  <view class="card">
+    <view class="field">
+      <view class="field__label">用户名</view>
+      <input class="input" value="{{username}}" data-field="username" bindinput="onInput" placeholder="请输入用户名" />
+    </view>
+
+    <view class="field">
+      <view class="field__label">密码</view>
+      <input class="input" password value="{{password}}" data-field="password" bindinput="onInput" placeholder="请输入密码" />
+    </view>
+
+    <view class="login-error" wx:if="{{error}}">{{error}}</view>
+
+    <button class="btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onLogin">
+      {{loading ? '登录中…' : '登 录'}}
+    </button>
+
+    <view class="quick">
+      <text class="quick__label">演示账号一键填入：</text>
+      <view class="quick__btns">
+        <view class="quick__btn" wx:for="{{accounts}}" wx:key="username"
+              data-username="{{item.username}}" bindtap="quickFill">{{item.label}}</view>
+      </view>
+      <view class="tip">演示密码统一为 123456</view>
+    </view>
+  </view>
+</view>
