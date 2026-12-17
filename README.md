@@ -23,6 +23,12 @@ npm run build    # 生产构建（输出 dist/）
 
 病人端页面（无需登录）：`/apply` 住院申请、`/request-discharge` 出院申请、`/call` 呼叫医护。
 
+## 微信小程序端
+
+`miniprogram/` 是微信小程序端，与网页端共用同一个 Spring Boot 后端：病人可以申请住院、呼叫医护、申请出院；
+护士可在小程序看病人呼叫和定时提醒，医生可写检查结果。用微信开发者工具导入 `miniprogram/` 目录即可运行
+（AppID 选「测试号」），详见 [miniprogram/README.md](miniprogram/README.md)。
+
 ## 与后端对接（Spring Boot）
 
 Spring Boot 实现位于 `backend/`。前端默认连接真实接口；`backend/data/state.json` 保存本机演示数据。`backend/src/main/resources/seed.json` 用于首次初始化，不会覆盖已有数据。

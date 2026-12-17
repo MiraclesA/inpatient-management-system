@@ -2,6 +2,7 @@ package com.example.hospital.service;
 
 import com.example.hospital.entity.User;
 import com.example.hospital.mapper.StateMapper;
+import com.example.hospital.service.HospitalService.ApiException;
 import java.util.*;
 
 /** 病人、病房、床位与治疗计划查询。 */
@@ -92,7 +93,124 @@ final class PatientService extends HospitalSupport {
       if (plans.containsKey(p[2])) return plans.get(p[2]);
       return defaultPlan(patient);
     }
+
+    // ---- 编辑：药物过敏史（医生 / 护士 / 住院管理人员）----
+    // body: { allergy }；填「无」表示无药物过敏。
+    if (method.equals("POST") && p.length == 4 && p[1].equals("patients") && p[3].equals("allergy")) {
+      role(user, "doctor", "nurse", "admin");
+      var patient = require("patients", p[2], "未找到病人");
+      String allergy = str(body.get("allergy")).trim();
+      if (allergy.isEmpty()) throw new ApiException(400, "请填写药物过敏史，无过敏请填「无」");
+      if (allergy.length() > 50) throw new ApiException(400, "药物过敏史不能超过50个字符");
+      patient.put("allergy", allergy);
+      mapper.save();
+      return enriched(patient);
+    }
+
+    // ---- 编辑：治疗疗程项目 ----
+    // 新增项目 POST /treatment/{patientId}/items  body: { name, timable, days }
+    if (method.equals("POST") && p.length == 4 && p[1].equals("treatment") && p[3].equals("items")) {
+      role(user, "doctor", "nurse", "admin");
+      var plan = editablePlan(require("patients", p[2], "未找到病人"));
+      var items = arr(plan.get("items"));
+      String name = str(body.get("name")).trim();
+      if (name.isEmpty()) throw new ApiException(400, "请填写治疗项目名称");
+      if (name.length() > 40) throw new ApiException(400, "治疗项目名称不能超过40个字符");
+      if (items.stream().map(this::obj).anyMatch(it -> eq(it.get("name"), name)))
+        throw new ApiException(409, "该治疗项目已存在");
+      var schedule = new ArrayList<Object>();
+      for (int i = 1; i <= planDays(body.get("days")); i++)
+        schedule.add(map("day", i, "content", "", "status", "pending"));
+      var item =
+          map(
+              "id", id("T"),
+              "name", name,
+              "timable", Boolean.TRUE.equals(body.get("timable")),
+              "schedule", schedule);
+      items.add(item);
+      mapper.save();
+      return item;
+    }
+
+    // 修改项目 POST /treatment/{patientId}/items/{itemId}/update  body: { name, timable }
+    if (method.equals("POST")
+        && p.length == 6
+        && p[1].equals("treatment")
+        && p[3].equals("items")
+        && p[5].equals("update")) {
+      role(user, "doctor", "nurse", "admin");
+      var plan = editablePlan(require("patients", p[2], "未找到病人"));
+      var items = arr(plan.get("items"));
+      var item = requireItem(items, p[4]);
+      String name = str(body.get("name")).trim();
+      if (name.isEmpty()) throw new ApiException(400, "请填写治疗项目名称");
+      if (name.length() > 40) throw new ApiException(400, "治疗项目名称不能超过40个字符");
+      if (items.stream().map(this::obj).anyMatch(it -> eq(it.get("name"), name) && !eq(it.get("id"), p[4])))
+        throw new ApiException(409, "该治疗项目已存在");
+      item.put("name", name);
+      item.put("timable", Boolean.TRUE.equals(body.get("timable")));
+      mapper.save();
+      return item;
+    }
+
+    // 删除项目 POST /treatment/{patientId}/items/{itemId}/delete
+    if (method.equals("POST")
+        && p.length == 6
+        && p[1].equals("treatment")
+        && p[3].equals("items")
+        && p[5].equals("delete")) {
+      role(user, "doctor", "nurse", "admin");
+      var plan = editablePlan(require("patients", p[2], "未找到病人"));
+      var items = arr(plan.get("items"));
+      requireItem(items, p[4]);
+      items.removeIf(x -> eq(obj(x).get("id"), p[4]));
+      mapper.save();
+      return map("ok", true);
+    }
     return UNHANDLED;
+  }
+
+  /** 取可编辑的疗程计划：没有单独保存过时，以默认示例计划为基线写入状态，保证后续修改能持久化。 */
+  private Map<String, Object> editablePlan(Map<String, Object> patient) {
+    var plans =
+        obj(mapper.state().computeIfAbsent("treatmentPlans", ignored -> new LinkedHashMap<>()));
+    String key = str(patient.get("id"));
+    if (plans.get(key) instanceof Map) {
+      var plan = obj(plans.get(key));
+      plan.put("items", new ArrayList<>(arr(plan.get("items"))));
+      return plan;
+    }
+    var base = defaultPlan(patient);
+    var plan = new LinkedHashMap<String, Object>(base);
+    var items = new ArrayList<Object>();
+    for (Object value : arr(base.get("items"))) {
+      var item = obj(value);
+      var copy = new LinkedHashMap<String, Object>(item);
+      copy.put("schedule", new ArrayList<>(arr(item.get("schedule"))));
+      items.add(copy);
+    }
+    plan.put("items", items);
+    plans.put(key, plan);
+    return plan;
+  }
+
+  /** 在计划中按 id 查找项目，找不到转 404。 */
+  private Map<String, Object> requireItem(List<Object> items, Object itemId) {
+    return items.stream()
+        .map(this::obj)
+        .filter(it -> eq(it.get("id"), itemId))
+        .findFirst()
+        .orElseThrow(() -> new ApiException(404, "治疗项目不存在"));
+  }
+
+  /** 新增项目时生成的排期天数，限制在 1-30 天，默认 5 天。 */
+  private int planDays(Object value) {
+    try {
+      int days = Integer.parseInt(str(value));
+      return Math.max(1, Math.min(30, days));
+    } catch (NumberFormatException e) {
+      return 5;
+    }
   }
 
   // 没有单独保存治疗计划时，返回用于页面展示的示例计划，不代表真实医嘱。
